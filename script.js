@@ -45,9 +45,19 @@ const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&
 const renderArticles = articles => {
   if (!articleGrid) return;
   const visibleArticles = isArticleListPage ? articles : articles.slice(0, 4);
-  articleGrid.innerHTML = visibleArticles.map(article => `<article><a class="article-link" href="#${escapeHtml(article.id)}" data-title="${escapeHtml(article.title)}" data-date="${escapeHtml(article.date)}" data-content="${escapeHtml(article.content || '')}" data-tags="${article.tags.map(escapeHtml).join('、')}"><h3>📄 ${escapeHtml(article.title)}</h3><p>📅 ${escapeHtml(article.date)} ｜ 标签：${article.tags.map(escapeHtml).join('、')}</p></a></article>`).join('');
+  articleGrid.removeAttribute('aria-busy');
+  articleGrid.innerHTML = visibleArticles.length
+    ? visibleArticles.map(article => `<article><a class="article-link" href="#${escapeHtml(article.id)}" data-title="${escapeHtml(article.title)}" data-date="${escapeHtml(article.date)}" data-content="${escapeHtml(article.content || '')}" data-tags="${article.tags.map(escapeHtml).join('、')}"><h3>📄 ${escapeHtml(article.title)}</h3><p>📅 ${escapeHtml(article.date)} ｜ 标签：${article.tags.map(escapeHtml).join('、')}</p></a></article>`).join('')
+    : '<p class="article-status">暂时还没有文章。</p>';
   if (!isArticleListPage && articles.length > 4 && !document.querySelector('#article-view-more')) articleGrid.insertAdjacentHTML('afterend', '<p id="article-view-more"><a class="button button-dark" href="articles.html">查看全部文章 <span>→</span></a></p>');
   bindArticles();
+};
+
+const setArticleStatus = (message, busy = true) => {
+  if (!articleGrid) return;
+  if (busy) articleGrid.setAttribute('aria-busy', 'true');
+  else articleGrid.removeAttribute('aria-busy');
+  articleGrid.innerHTML = `<p class="article-status" role="status">${escapeHtml(message)}</p>`;
 };
 
 const loadArticles = async (attempt = 0) => {
@@ -69,10 +79,12 @@ const loadArticles = async (attempt = 0) => {
       window.setTimeout(() => loadArticles(attempt + 1), 300 * (attempt + 1));
       return;
     }
-    console.warn('文章列表加载失败，已保留页面中的静态文章。', error);
+    setArticleStatus('文章暂时无法加载，请稍后刷新重试。', false);
+    console.warn('文章列表加载失败。', error);
   }
 };
 
+if (articleApi) setArticleStatus('正在加载最新文章…');
 bindArticles();
 loadArticles();
 document.querySelector('.dialog-close')?.addEventListener('click', () => articleDialog?.close());
