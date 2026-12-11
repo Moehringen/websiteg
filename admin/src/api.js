@@ -133,7 +133,7 @@ export const handleApiRequest = async (request, env) => {
   if (url.pathname === '/api/articles' && request.method === 'GET') {
     if (!env.DB) return configurationError(env, headers);
 
-    const result = await env.DB.prepare('SELECT * FROM articles ORDER BY published_at DESC').all();
+    const result = await env.DB.prepare('SELECT * FROM articles ORDER BY published_at DESC, created_at DESC, id DESC').all();
     return json(result.results.map(row), 200, headers);
   }
 

@@ -50,6 +50,29 @@ const renderArticles = articles => {
   bindArticles();
 };
 
+const loadArticles = async (attempt = 0) => {
+  if (!articleApi) return;
+
+  try {
+    const url = new URL(articleApi, location.href);
+    // Avoid a stale response from a browser, proxy, or CDN that does not honor
+    // the API response's no-store directive.
+    url.searchParams.set('_', `${Date.now()}-${attempt}`);
+    const response = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`文章接口返回 ${response.status}`);
+
+    const articles = await response.json();
+    if (!Array.isArray(articles)) throw new Error('文章接口返回格式不正确');
+    renderArticles(articles);
+  } catch (error) {
+    if (attempt < 2) {
+      window.setTimeout(() => loadArticles(attempt + 1), 300 * (attempt + 1));
+      return;
+    }
+    console.warn('文章列表加载失败，已保留页面中的静态文章。', error);
+  }
+};
+
 bindArticles();
-if (articleApi) fetch(articleApi).then(response => response.ok ? response.json() : Promise.reject()).then(renderArticles).catch(() => {});
+loadArticles();
 document.querySelector('.dialog-close')?.addEventListener('click', () => articleDialog?.close());
